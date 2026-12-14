@@ -10,6 +10,10 @@ mkdir "$work/Demo"
 cd YZMonitorRunLoopDemo
 cp -R Podfile Podfile.lock YZMonitorRunLoopDemo.xcodeproj YZMonitorRunLoopDemo "$work/Demo/"
 cd "$work/Demo"
+# CocoaPods 1.17 also compares the generator version in deployment mode.
+# Match only that metadata in the disposable copy. Keep all pins and checksums.
+version=$(pod --version)
+sed -i '' "s/^COCOAPODS: .*/COCOAPODS: $version/" Podfile.lock
 pod install --deployment
 arch=$(uname -m)
 xcodebuild -quiet -workspace YZMonitorRunLoopDemo.xcworkspace -scheme YZMonitorRunLoopDemo \
