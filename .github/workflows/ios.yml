@@ -1,0 +1,37 @@
+name: iOS
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select an available iPhone
+        run: |
+          xcodebuild -version
+          pod --version
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime, group in devices.items() if ".iOS-" in runtime
+                     for d in group if d["name"].startswith("iPhone")))')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$device" -b
+      - name: Build the demo and run Objective-C regression tests
+        run: bash Tests/run.sh "$DEVICE"
+      - name: Build and run a SwiftPM client
+        run: bash Tests/swiftpm.sh "$DEVICE"

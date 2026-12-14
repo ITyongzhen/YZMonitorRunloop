@@ -1,0 +1,23 @@
+PODS:
+  - SSZipArchive (2.6.0)
+  - YZMonitorRunloop (0.1.0):
+    - SSZipArchive (~> 2.6)
+
+DEPENDENCIES:
+  - YZMonitorRunloop (from `..`)
+
+SPEC REPOS:
+  trunk:
+    - SSZipArchive
+
+EXTERNAL SOURCES:
+  YZMonitorRunloop:
+    :path: ".."
+
+SPEC CHECKSUMS:
+  SSZipArchive: 8a6ee5677c8e304bebc109e39cf0da91ccef22ea
+  YZMonitorRunloop: d6264c0005a70b0e1e0680236dbb83bc650c141b
+
+PODFILE CHECKSUM: 2d3b0d5a0ba71c5b1f687a6c334394673ec2baa4
+
+COCOAPODS: 1.16.2

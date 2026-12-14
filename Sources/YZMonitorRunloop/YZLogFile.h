@@ -3,7 +3,7 @@
 //  YZMonitorRunLoopDemo
 //
 //  Created by eagleon 2019/6/18.
-//  Copyright © 2019 yongzhen. All rights reserved.
+//  Copyright © 2019 yongzhen. Licensed under the MIT License.
 //
 
 #import <Foundation/Foundation.h>

@@ -3,12 +3,16 @@
 //  YZMonitorRunLoopDemo
 //
 //  Created by eagle on 2019/6/18.
-//  Copyright © 2019 yongzhen. All rights reserved.
+//  Copyright © 2019 yongzhen. Licensed under the MIT License.
 //
 
 #import "YZLogFile.h"
-#import "SSZipArchive.h"
-#import "YZAppInfoUtil.h"
+#if SWIFT_PACKAGE
+#import <ZipArchive.h>
+#else
+#import <SSZipArchive/SSZipArchive.h>
+#endif
+#import <sys/utsname.h>
 #import <stdio.h>
 
 static const float DefaultMAXLogFileLength = 50;
@@ -63,8 +67,10 @@ static const float DefaultMAXLogFileLength = 50;
         NSString *entry = [NSString stringWithFormat:@"\n%@\n%@", [formatter stringFromDate:NSDate.date], string];
         if (newLog) {
             // 首次写入和归档后都将文件头、当前堆栈一起写入。
-            NSString *log = [NSString stringWithFormat:@"卡顿日志\n手机版本: %@\n手机型号: %@%@",
-                             [YZAppInfoUtil iphoneSystemVersion], [YZAppInfoUtil iphoneType], entry];
+            struct utsname device = {0};
+            uname(&device);
+            NSString *log = [NSString stringWithFormat:@"卡顿日志\nOS %@\nDevice %s%@",
+                             NSProcessInfo.processInfo.operatingSystemVersionString, device.machine, entry];
             NSError *error = nil;
             if (![log writeToFile:filePath atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
                 NSLog(@"创建卡顿日志失败: %@", error);

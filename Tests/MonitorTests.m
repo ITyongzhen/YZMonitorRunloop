@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
-#import "SSZipArchive.h"
-#import "YZCallStack.h"
+#import <SSZipArchive/SSZipArchive.h>
+#import "YZMonitorRunloop.h"
 #import "YZLogFile.h"
 
 // 测试只读写独立的临时目录，不触碰 Demo 的日志。
@@ -22,6 +22,75 @@ static int failures;
 static void check(BOOL passed, NSString *name) {
     NSLog(@"%@ %@", passed ? @"PASS" : @"FAIL", name);
     if (!passed) failures++;
+}
+
+// Exercise the real run loop and sampler without writing to the app cache.
+@interface TestMonitor : YZMonitorRunloop
+@property (atomic, copy) NSString *sample;
+@property (atomic) NSUInteger samples;
+@property (atomic) NSUInteger callbacks;
+@property (atomic) BOOL callbackOnMain;
+@end
+
+@implementation TestMonitor
+- (void)recordStack:(NSString *)stack {
+    self.sample = stack;
+    self.samples += 1;
+}
+@end
+
+static void runFor(NSTimeInterval seconds) {
+    [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
+}
+
+static void blockMainFor(NSTimeInterval seconds) {
+    [NSTimer scheduledTimerWithTimeInterval:0.03 repeats:NO block:^(NSTimer *timer) {
+        [NSThread sleepForTimeInterval:seconds];
+    }];
+    runFor(seconds + 0.25);
+}
+
+static void testRunLoop(void) {
+    TestMonitor *monitor = [TestMonitor new];
+    check(monitor.lastStack == nil, @"no stack before first sample");
+    check(monitor.limitMillisecond == 50 && monitor.standstillCount == 1, @"defaults");
+    monitor.limitMillisecond = -1;
+    monitor.standstillCount = 0;
+    check(monitor.limitMillisecond == 20 && monitor.standstillCount == 1, @"clamp invalid thresholds");
+    monitor.limitMillisecond = 60;
+    monitor.standstillCount = 3;
+    __weak TestMonitor *weakMonitor = monitor;
+    monitor.callbackWhenStandStill = ^{
+        weakMonitor.callbackOnMain = NSThread.isMainThread;
+        weakMonitor.callbacks += 1;
+    };
+
+    [monitor startMonitor];
+    [monitor startMonitor];
+    runFor(0.35);
+    check(monitor.samples == 0, @"idle run loop");
+    blockMainFor(0.09);
+    blockMainFor(0.09);
+    check(monitor.samples == 0, @"separated short tasks do not accumulate");
+    blockMainFor(0.8);
+    check(monitor.samples == 1 && monitor.callbacks == 1, @"one stall after repeated starts");
+    check([monitor.sample containsString:@"00  "] && !monitor.callbackOnMain, @"stack and background callback");
+    check([monitor.lastStack isEqualToString:monitor.sample], @"public stack matches recorded sample");
+    blockMainFor(0.45);
+    check(monitor.samples == 2 && monitor.callbacks == 2, @"next stall after recovery");
+
+    [monitor endMonitor];
+    [monitor endMonitor];
+    blockMainFor(0.35);
+    check(monitor.callbacks == 2 && monitor.samples == 2, @"no sampling after stop");
+    for (int i = 0; i < 10; i++) {
+        [monitor startMonitor];
+        [monitor endMonitor];
+    }
+    [monitor startMonitor];
+    blockMainFor(0.45);
+    check(monitor.callbacks == 3 && monitor.samples == 3, @"restart has one active observer");
+    [monitor endMonitor];
 }
 
 int main(void) {
@@ -62,7 +131,7 @@ int main(void) {
         [files removeItemAtPath:log.directory error:NULL];
 
         NSThread.mainThread.name = @"monitor-test";
-        [YZCallStack yz_backtraceOfMainThread];
+        testRunLoop();
         check([NSThread.mainThread.name isEqualToString:@"monitor-test"], @"preserve main thread name");
         return failures ? 1 : 0;
     }
