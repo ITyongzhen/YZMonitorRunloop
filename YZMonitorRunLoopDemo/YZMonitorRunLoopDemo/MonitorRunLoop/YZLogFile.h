@@ -11,7 +11,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface YZLogFile : NSObject
-@property (nonatomic,assign) float MAXFileLength;// 最大本地日志，高于这个数字，就上传，单位 kb
+/// 日志大小超过该值时，下次写入前归档到本地。单位 KB，默认 50。
+@property (nonatomic,assign) float MAXFileLength;
 
 - (void)writefile:(NSString *)string;
 + (instancetype)sharedInstance;

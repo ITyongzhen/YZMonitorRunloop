@@ -9,6 +9,7 @@
 #import "YZLogFile.h"
 #import "SSZipArchive.h"
 #import "YZAppInfoUtil.h"
+#import <stdio.h>
 
 static const float DefaultMAXLogFileLength = 50;
 @implementation YZLogFile
@@ -22,112 +23,67 @@ static const float DefaultMAXLogFileLength = 50;
     return cls;
 }
 
--(NSString *)getLogPath{
-    NSArray *paths  = NSSearchPathForDirectoriesInDomains(NSCachesDirectory,NSUserDomainMask,YES);
-    NSString *homePath = [paths objectAtIndex:0];
-    
-    NSString *filePath = [homePath stringByAppendingPathComponent:@"Caton.log"];
-    return filePath;
+- (NSString *)getLogPath {
+    NSString *cache = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+    return [cache stringByAppendingPathComponent:@"Caton.log"];
 }
 
--(NSString *)getLogZipPath{
-    NSFileManager *myFileManager = [NSFileManager defaultManager];
-    NSString *cachesDirectory = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
-    NSString *zipPath = [NSString stringWithFormat:@"%@/Caton.zip",cachesDirectory];
-    [myFileManager removeItemAtPath:zipPath error:nil];
-    return zipPath;
+- (NSString *)getLogZipPath {
+    return [[[self getLogPath] stringByDeletingPathExtension] stringByAppendingPathExtension:@"zip"];
 }
 
-- (void)writefile:(NSString *)string
-{
-    NSString *filePath = [self getLogPath];
-    NSFileManager *fileManager = [NSFileManager defaultManager];
-    
-    if(![fileManager fileExistsAtPath:filePath]) //如果不存在
-    {
-        NSString *str = @"卡顿日志";
-        NSString *systemVersion = [NSString stringWithFormat:@"手机版本: %@",[YZAppInfoUtil iphoneSystemVersion]];
-        NSString *iphoneType = [NSString stringWithFormat:@"手机型号: %@",[YZAppInfoUtil iphoneType]];
-        str = [NSString stringWithFormat:@"%@\n%@\n%@",str,systemVersion,iphoneType];
-        [str writeToFile:filePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        
-    }else{
-        float filesize = -1.0;
-        if ([fileManager fileExistsAtPath:filePath]) {
-            NSDictionary *fileDic = [fileManager attributesOfItemAtPath:filePath error:nil];
-            unsigned long long size = [[fileDic objectForKey:NSFileSize] longLongValue];
-            filesize = 1.0 * size / 1024;
-        }
-        
-        NSLog(@"文件大小 filesize = %lf",filesize);
-        NSLog(@"文件内容 %@",string);
-        NSLog(@" ---------------------------------");
-        
-        if (filesize > (self.MAXFileLength > 0 ? self.MAXFileLength:DefaultMAXLogFileLength)) {
-            // 上传到服务器
-            NSLog(@" 上传到服务器");
-            [self update];
-            [self clearLocalLogFile];
-            [self writeToLocalLogFilePath:filePath contentStr:string];
-        }else{
-            NSLog(@"继续写入本地");
-            [self writeToLocalLogFilePath:filePath contentStr:string];
-        }
-    }
-    
-}
-
--(void)writeToLocalLogFilePath:(NSString *)localFilePath contentStr:(NSString *)contentStr{
-    
-    NSFileHandle *fileHandle = [NSFileHandle fileHandleForUpdatingAtPath:localFilePath];
-    
-    [fileHandle seekToEndOfFile];  //将节点跳到文件的末尾
-    
-    NSDateFormatter *dateFormatter = [[NSDateFormatter alloc] init];
-    [dateFormatter setDateFormat:@"yyyy-MM-dd HH:mm:ss"];
-    NSString *datestr = [dateFormatter stringFromDate:[NSDate date]];
-    
-    NSString *str = [NSString stringWithFormat:@"\n%@\n%@",datestr,contentStr];
-    
-    NSData* stringData  = [str dataUsingEncoding:NSUTF8StringEncoding];
-    
-    [fileHandle writeData:stringData]; //追加写入数据
-    
-    [fileHandle closeFile];
-}
-
--(BOOL)clearLocalLogFile{
-    NSFileManager *myFileManager = [NSFileManager defaultManager];
-    return [myFileManager removeItemAtPath:[self getLogPath] error:nil];
-    
-}
-
--(BOOL)clearLocalLogZipFile{
-    NSFileManager *myFileManager = [NSFileManager defaultManager];
-    return [myFileManager removeItemAtPath:[self getLogZipPath] error:nil];
-    
-}
-
--(BOOL)clearLocalLogZipAndLogFile{
-    return [self clearLocalLogFile] && [self clearLocalLogZipFile];
-    
-}
-// 上传日志
--(void)update{
+- (BOOL)archiveLogAtPath:(NSString *)filePath {
+    // 同目录临时文件写入成功后再替换，失败时保留已有压缩包和原日志。
     NSString *zipPath = [self getLogZipPath];
-    NSString *password = nil;
-    NSMutableArray *filePaths = [[NSMutableArray alloc] init];
-    [filePaths addObject:[self getLogPath]];
-    BOOL success = [SSZipArchive createZipFileAtPath:zipPath withFilesAtPaths:filePaths withPassword:password.length > 0 ? password : nil];
-    
-    if (success) {
-        NSLog(@"压缩成功");
-        
-    }else{
-        NSLog(@"压缩失败");
+    NSString *temporaryPath = [zipPath stringByAppendingPathExtension:NSUUID.UUID.UUIDString];
+    if ([SSZipArchive createZipFileAtPath:temporaryPath withFilesAtPaths:@[filePath] withPassword:nil] &&
+        rename(temporaryPath.fileSystemRepresentation, zipPath.fileSystemRepresentation) == 0) {
+        return YES;
     }
-    
-    
+    [[NSFileManager defaultManager] removeItemAtPath:temporaryPath error:NULL];
+    NSLog(@"卡顿日志归档失败，继续追加到原日志");
+    return NO;
+}
+
+- (void)writefile:(NSString *)string {
+    @synchronized (self) {
+        NSString *filePath = [self getLogPath];
+        NSFileManager *files = NSFileManager.defaultManager;
+        BOOL newLog = ![files fileExistsAtPath:filePath];
+        if (!newLog) {
+            unsigned long long size = [files attributesOfItemAtPath:filePath error:NULL].fileSize;
+            float limit = self.MAXFileLength > 0 ? self.MAXFileLength : DefaultMAXLogFileLength;
+            if (size > limit * 1024) {
+                newLog = [self archiveLogAtPath:filePath];
+            }
+        }
+
+        NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+        formatter.dateFormat = @"yyyy-MM-dd HH:mm:ss";
+        NSString *entry = [NSString stringWithFormat:@"\n%@\n%@", [formatter stringFromDate:NSDate.date], string];
+        if (newLog) {
+            // 首次写入和归档后都将文件头、当前堆栈一起写入。
+            NSString *log = [NSString stringWithFormat:@"卡顿日志\n手机版本: %@\n手机型号: %@%@",
+                             [YZAppInfoUtil iphoneSystemVersion], [YZAppInfoUtil iphoneType], entry];
+            NSError *error = nil;
+            if (![log writeToFile:filePath atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
+                NSLog(@"创建卡顿日志失败: %@", error);
+            }
+            return;
+        }
+
+        // 磁盘写满时记录错误，避免 NSFileHandle 写入异常让被监控的应用崩溃。
+        FILE *file = fopen(filePath.fileSystemRepresentation, "ab");
+        if (!file) {
+            NSLog(@"无法打开卡顿日志");
+            return;
+        }
+        NSData *data = [entry dataUsingEncoding:NSUTF8StringEncoding];
+        size_t written = fwrite(data.bytes, 1, data.length, file);
+        if (fclose(file) != 0 || written != data.length) {
+            NSLog(@"追加卡顿日志失败");
+        }
+    }
 }
 
 @end

@@ -161,6 +161,11 @@ NSString *_yz_backtraceOfThread(thread_t thread) {
 
 #pragma -mark Convert NSThread to Mach thread
 thread_t yz_machThreadFromNSThread(NSThread *nsthread) {
+    // 主线程端口已在 +load 中保存，采样时无需枚举线程或临时改名。
+    if ([nsthread isMainThread]) {
+        return main_thread_id;
+    }
+
     char name[256];
     mach_msg_type_number_t count;
     thread_act_array_t list;
@@ -170,17 +175,8 @@ thread_t yz_machThreadFromNSThread(NSThread *nsthread) {
     NSString *originName = [nsthread name];
     [nsthread setName:[NSString stringWithFormat:@"%f", currentTimestamp]];
     
-    if ([nsthread isMainThread]) {
-        return (thread_t)main_thread_id;
-    }
-    
     for (int i = 0; i < count; ++i) {
         pthread_t pt = pthread_from_mach_thread_np(list[i]);
-        if ([nsthread isMainThread]) {
-            if (list[i] == main_thread_id) {
-                return list[i];
-            }
-        }
         if (pt) {
             name[0] = '\0';
             pthread_getname_np(pt, name, sizeof name);
