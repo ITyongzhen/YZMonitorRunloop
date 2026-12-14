@@ -32,6 +32,6 @@ jobs:
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b
       - name: Build the demo and run Objective-C regression tests
-        run: bash Tests/run.sh "$DEVICE"
+        run: bash Tests/run.sh "$DEVICE" --demo
       - name: Build and run a SwiftPM client
         run: bash Tests/swiftpm.sh "$DEVICE"

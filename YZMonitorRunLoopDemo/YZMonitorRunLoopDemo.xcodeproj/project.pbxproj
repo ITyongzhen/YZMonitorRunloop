@@ -13,6 +13,7 @@
 		210FF6D622B8A1F20086F89C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 210FF6D522B8A1F20086F89C /* Assets.xcassets */; };
 		210FF6D922B8A1F20086F89C /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 210FF6D722B8A1F20086F89C /* LaunchScreen.storyboard */; };
 		210FF6DC22B8A1F20086F89C /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 210FF6DB22B8A1F20086F89C /* main.m */; };
+		652D061F26D87E1EC17D0BDF /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = EF43FA9268314A727D11CBC8 /* SceneDelegate.m */; };
 		A795FB02E59D604F5D09494F /* libPods-YZMonitorRunLoopDemo.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 62DA2D286E59072717746B45 /* libPods-YZMonitorRunLoopDemo.a */; };
 /* End PBXBuildFile section */
 
@@ -30,6 +31,7 @@
 		62DA2D286E59072717746B45 /* libPods-YZMonitorRunLoopDemo.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-YZMonitorRunLoopDemo.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7C4D6B9591EC9F0A287C14E7 /* Pods-YZMonitorRunLoopDemo.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-YZMonitorRunLoopDemo.debug.xcconfig"; path = "Target Support Files/Pods-YZMonitorRunLoopDemo/Pods-YZMonitorRunLoopDemo.debug.xcconfig"; sourceTree = "<group>"; };
 		EBE06FB8ECFBD9CD170F977E /* Pods-YZMonitorRunLoopDemo.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-YZMonitorRunLoopDemo.release.xcconfig"; path = "Target Support Files/Pods-YZMonitorRunLoopDemo/Pods-YZMonitorRunLoopDemo.release.xcconfig"; sourceTree = "<group>"; };
+		EF43FA9268314A727D11CBC8 /* SceneDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = SceneDelegate.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +85,7 @@
 				210FF6D722B8A1F20086F89C /* LaunchScreen.storyboard */,
 				210FF6DA22B8A1F20086F89C /* Info.plist */,
 				210FF6DB22B8A1F20086F89C /* main.m */,
+				EF43FA9268314A727D11CBC8 /* SceneDelegate.m */,
 			);
 			path = YZMonitorRunLoopDemo;
 			sourceTree = "<group>";
@@ -212,6 +215,7 @@
 				210FF6D122B8A1EF0086F89C /* ViewController.m in Sources */,
 				210FF6DC22B8A1F20086F89C /* main.m in Sources */,
 				210FF6CE22B8A1EF0086F89C /* AppDelegate.m in Sources */,
+				652D061F26D87E1EC17D0BDF /* SceneDelegate.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -108,6 +108,8 @@ bash Tests/swiftpm.sh
 pod lib lint YZMonitorRunloop.podspec --platforms=ios --use-libraries
 ```
 
+使用 `bash Tests/run.sh <UDID> --demo` 可额外安装并启动临时 Demo，核验模拟卡顿的堆栈，随后自动卸载。
+
 第一个脚本在临时目录中构建 Demo 并测试真实 RunLoop、去重、启停、回调和日志归档。第二个脚本构建并运行独立 Swift 客户端。提交问题时请附上系统版本、机型或模拟器、阈值、复现步骤和脱敏后的堆栈。
 
 详见 [MIT 许可](LICENSE)及[依赖和历史来源](NOTICE.md)。

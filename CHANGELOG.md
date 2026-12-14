@@ -7,7 +7,7 @@ First packaged release of YZMonitorRunloop for iOS.
 - Install with Swift Package Manager or CocoaPods from the Git tag.
 - Capture one main-thread stack per stalled phase, with safe repeated starts and stops, idle suppression and a background callback. Read the latest sample through `lastStack`.
 - Preserve the first stack in new and rotated logs, and continue appending if archiving fails.
-- Run the interactive demo with 30 ms and 1 s tasks. Exercise the library with simulator regression tests and a Swift client.
+- Run the scene-based demo with 30 ms and 1 s tasks on iOS 15.5+. Exercise the library with simulator regression tests and a Swift client.
 
 ### Migration from the original demo
 

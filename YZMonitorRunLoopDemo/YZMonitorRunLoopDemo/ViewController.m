@@ -6,6 +6,7 @@
 @property (nonatomic) UILabel *counter;
 @property (nonatomic) UITextView *preview;
 @property (nonatomic) NSUInteger stalls;
+@property (nonatomic) BOOL scheduledLaunchStall;
 @end
 
 @implementation ViewController
@@ -74,15 +75,21 @@
             [owner.preview scrollRangeToVisible:NSMakeRange(0, 0)];
         });
     };
-    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    [center addObserver:self selector:@selector(becameActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
-    [center addObserver:self selector:@selector(resignedActive:) name:UIApplicationWillResignActiveNotification object:nil];
-    if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) [self updateMonitoring];
+}
 
-    // Only the automated smoke test triggers a stall on launch.
-    if ([NSProcessInfo.processInfo.arguments containsObject:@"--simulate-stall"]) {
-        [self performSelector:@selector(longTask) withObject:nil afterDelay:1.0];
-    }
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    UIWindowScene *scene = self.view.window.windowScene;
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserver:self selector:@selector(becameActive:) name:UISceneDidActivateNotification object:scene];
+    [center addObserver:self selector:@selector(resignedActive:) name:UISceneWillDeactivateNotification object:scene];
+    if (scene.activationState == UISceneActivationStateForegroundActive) [self updateMonitoring];
+}
+
+- (void)viewDidDisappear:(BOOL)animated {
+    [super viewDidDisappear:animated];
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+    [YZMonitorRunloop.sharedInstance endMonitor];
 }
 
 - (UILabel *)label:(NSString *)text style:(UIFontTextStyle)style {
@@ -104,8 +111,15 @@
 }
 
 - (void)updateMonitoring {
-    if (self.monitorSwitch.isOn) [YZMonitorRunloop.sharedInstance startMonitor];
-    else [YZMonitorRunloop.sharedInstance endMonitor];
+    if (!self.monitorSwitch.isOn) {
+        [YZMonitorRunloop.sharedInstance endMonitor];
+        return;
+    }
+    [YZMonitorRunloop.sharedInstance startMonitor];
+    if (!self.scheduledLaunchStall && [NSProcessInfo.processInfo.arguments containsObject:@"--simulate-stall"]) {
+        self.scheduledLaunchStall = YES;
+        [self performSelector:@selector(longTask) withObject:nil afterDelay:1.0];
+    }
 }
 
 - (void)becameActive:(NSNotification *)notification { [self updateMonitoring]; }

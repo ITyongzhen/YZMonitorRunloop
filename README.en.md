@@ -103,6 +103,8 @@ bash Tests/swiftpm.sh
 pod lib lint YZMonitorRunloop.podspec --platforms=ios --use-libraries
 ```
 
+Use `bash Tests/run.sh <UDID> --demo` to also install and launch an isolated demo, check its simulated stall and uninstall it.
+
 The first script builds the demo in a temporary directory and exercises the run loop, lifecycle, callback and log rotation. The second builds and runs a separate Swift client. For bug reports include the OS, device or simulator, thresholds, reproduction steps and a redacted sample.
 
 See [LICENSE](LICENSE) and [third-party notices](NOTICE.md).
