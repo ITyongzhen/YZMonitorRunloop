@@ -7,6 +7,7 @@
 //
 
 #import "YZAppInfoUtil.h"
+#import <UIKit/UIKit.h>
 #import <sys/utsname.h>
 #import <CoreLocation/CLLocationManager.h>
 #import <AVFoundation/AVFoundation.h>
